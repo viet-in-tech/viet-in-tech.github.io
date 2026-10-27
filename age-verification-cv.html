@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimating Customer Age from Photos with ResNet50 Transfer Learning — Viet Nguyen</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="highcharts.js"></script>
+  <script src="highcharts-more.js"></script>
+  <style>
+    /* ── Article Page Styles ──────────────────────────────────── */
+    .article-hero {
+      min-height: 320px;
+      background: linear-gradient(135deg,
+        #020508 0%,
+        #050d1a 20%,
+        #08152b 45%,
+        #0d1e3d 72%,
+        #112240 100%
+      );
+      display: flex;
+      align-items: flex-end;
+      padding: 5rem 1.5rem 2.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .article-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 25% 60%, rgba(100,255,218,0.07) 0%, transparent 65%);
+    }
+
+    .article-hero-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .article-hero-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      opacity: 0.9;
+    }
+
+    .article-hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 4.5vw, 2.75rem);
+      font-weight: 700;
+      background: linear-gradient(90deg, #6ee7f7, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+    }
+
+    .article-hero-meta {
+      font-size: 0.85rem;
+      color: rgba(204, 214, 246, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Article Body ─────────────────────────────────────────── */
+    .article-body {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .article-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: none;
+      margin-bottom: 3rem;
+      opacity: 0.65;
+      transition: opacity 0.2s;
+    }
+    .article-back:hover { opacity: 1; color: var(--accent); }
+
+    .article-section { margin-bottom: 3rem; }
+
+    .article-h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      margin-top: 0;
+    }
+
+    .article-p {
+      color: var(--text);
+      line-height: 1.85;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+
+    .article-p code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      color: var(--accent);
+      background: rgba(100,255,218,0.07);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+    }
+
+    .article-ul {
+      color: var(--text);
+      line-height: 1.85;
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .article-ul li { margin-bottom: 0.65rem; }
+
+    .article-divider {
+      border: none;
+      border-top: 1px solid rgba(100,255,218,0.1);
+      margin: 2.75rem 0;
+    }
+
+    /* Callout box */
+    .callout {
+      background: rgba(100,255,218,0.04);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 1.1rem 1.5rem;
+      margin: 1.5rem 0;
+      color: var(--text);
+      font-style: italic;
+      line-height: 1.75;
+    }
+
+    /* Phase blocks */
+    .phase-block {
+      margin-bottom: 2.25rem;
+      padding-left: 1.25rem;
+      border-left: 2px solid rgba(100,255,218,0.18);
+    }
+
+    .chart-highlight {
+      background: #000;
+      border: 1px solid #1d5c52;
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin: 1.5rem 0 0;
+    }
+
+    .phase-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      opacity: 0.8;
+    }
+
+    .phase-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 0.75rem;
+    }
+
+    /* Results tables */
+    .result-table-wrap {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      border-radius: 8px;
+    }
+
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      background: rgba(10,25,47,0.85);
+      border: 1px solid rgba(100,255,218,0.14);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .result-table th {
+      background: rgba(100,255,218,0.06);
+      color: var(--accent);
+      padding: 0.7rem 1rem;
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid rgba(100,255,218,0.14);
+    }
+
+    .result-table td {
+      padding: 0.65rem 1rem;
+      color: var(--text);
+      border-bottom: 1px solid rgba(100,255,218,0.06);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .result-table tr:last-child td { border-bottom: none; }
+    .result-table tr:hover td { background: rgba(100,255,218,0.02); }
+
+    .td-label { font-family: 'Inter', sans-serif; font-size: 0.88rem; }
+
+    .badge-pass  { color: #4ade80; font-weight: 600; }
+    .badge-fail  { color: #f87171; }
+    .badge-best  { color: var(--accent); font-weight: 600; }
+    .badge-note  { color: var(--text-muted); font-size: 0.78rem; }
+
+    /* CTA */
+    .article-cta {
+      text-align: center;
+      padding: 3rem 1rem;
+      border-top: 1px solid rgba(100,255,218,0.1);
+      margin-top: 1rem;
+    }
+
+    .article-cta h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.4rem;
+      color: #e6f1ff;
+      margin-bottom: 0.6rem;
+    }
+
+    .article-cta p {
+      color: var(--text-muted);
+      margin-bottom: 1.75rem;
+      font-size: 0.95rem;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    strong { color: #e6f1ff; }
+    em     { color: var(--text-muted); }
+
+    /* ── Code Blocks ──────────────────────────────────────────── */
+    .code-wrap {
+      margin: 1.5rem 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(100,255,218,0.12);
+    }
+
+    .code-header {
+      background: #1a2744;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .code-dot-r { background: #ff5f57; }
+    .code-dot-y { background: #febc2e; }
+    .code-dot-g { background: #28c840; }
+
+    .code-block {
+      background: #0d1829;
+      padding: 1.25rem 1.5rem;
+      margin: 0;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.75;
+      color: #cdd6f4;
+    }
+
+    .code-block .kw  { color: #c792ea; }
+    .code-block .fn  { color: #82aaff; }
+    .code-block .str { color: #c3e88d; }
+    .code-block .num { color: #f78c6c; }
+    .code-block .cm  { color: #546e7a; font-style: italic; }
+    .code-block .acc { color: #64ffda; }
+
+    /* Growth / learning callout */
+    .growth-block {
+      background: rgba(100,255,218,0.03);
+      border: 1px solid rgba(100,255,218,0.12);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.75rem 0;
+    }
+    .growth-block-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      opacity: 0.8;
+    }
+    .growth-block p {
+      color: var(--text);
+      line-height: 1.8;
+      margin: 0;
+    }
+
+    /* Architecture diagram */
+    .arch-diagram {
+      background: #0d1829;
+      border: 1px solid rgba(100,255,218,0.14);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #cdd6f4;
+      overflow-x: auto;
+    }
+    .arch-node { color: #64ffda; font-weight: 600; }
+    .arch-arrow { color: rgba(100,255,218,0.4); }
+    .arch-dim { color: #f78c6c; }
+    .arch-note { color: #546e7a; font-style: italic; }
+
+    @media (max-width: 600px) {
+      .article-hero { min-height: 260px; padding: 4.5rem 1rem 2rem; }
+      .article-body { padding: 2rem 1rem 3rem; }
+      .article-back { margin-bottom: 2rem; }
+      .result-table { font-size: 0.78rem; }
+      .result-table td, .result-table th { padding: 0.55rem 0.65rem; }
+    }
+
+    /* ── Light Theme Overrides ──────────────────────────────── */
+    [data-theme="light"] .article-p code {
+      background: rgba(13,148,136,0.08);
+    }
+    [data-theme="light"] .article-divider {
+      border-top-color: var(--border);
+    }
+    [data-theme="light"] .callout {
+      background: rgba(13,148,136,0.05);
+    }
+    [data-theme="light"] .phase-block {
+      border-left-color: rgba(13,148,136,0.4);
+    }
+    [data-theme="light"] .chart-highlight { background: #e0f7f2; border-color: #a8e6da; }
+    [data-theme="light"] .result-table {
+      background: #ffffff;
+      border-color: var(--border);
+    }
+    [data-theme="light"] .result-table th {
+      background: rgba(13,148,136,0.06);
+      border-bottom-color: var(--border);
+    }
+    [data-theme="light"] .result-table td {
+      border-bottom-color: var(--border);
+    }
+    [data-theme="light"] .result-table tr:hover td {
+      background: rgba(13,148,136,0.03);
+    }
+    [data-theme="light"] .article-cta {
+      border-top-color: var(--border);
+    }
+    [data-theme="light"] .article-cta h3 {
+      color: var(--text);
+    }
+    [data-theme="light"] strong {
+      color: var(--text);
+    }
+    [data-theme="light"] .code-wrap {
+      border-color: var(--border);
+    }
+    [data-theme="light"] .growth-block {
+      background: rgba(13,148,136,0.04);
+      border-color: rgba(13,148,136,0.18);
+    }
+    /* Section markers */
+    .section-marker {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .section-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.22em;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+    .section-divider {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, rgba(100,255,218,0.35), rgba(100,255,218,0));
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Tile Grid Cursor ───────────────────────────────────── -->
+  <canvas id="tileCanvas"></canvas>
+
+  <!-- ── Preloader ──────────────────────────────────────────── -->
+  <div class="preloader" id="preloader">
+    <div class="preloader-inner">
+      <div class="preloader-logo">VN</div>
+      <div class="preloader-bar"><div class="preloader-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ── Film Grain Overlay ─────────────────────────────────── -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- ── Easter Egg Modal ───────────────────────────────────── -->
+  <div class="easter-egg" id="easterEgg" role="dialog" aria-modal="true">
+    <div class="easter-egg-inner">
+      <p class="easter-egg-title">🎉 Secret Unlocked!</p>
+      <p>You found it! Viet's robotics teams qualified for 4 consecutive World Championships — that's the real Easter egg. ↑↑↓↓←→←→BA</p>
+      <button onclick="document.getElementById('easterEgg').classList.remove('active')">Close</button>
+    </div>
+  </div>
+
+  <!-- ── Navigation ─────────────────────────────────────────── -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a class="nav-logo" href="index.html">VN</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html#about">About</a></li>
+        <li><a href="index.html#projects">Projects</a></li>
+        <li><a href="index.html#skills">Skills</a></li>
+        <li><a href="index.html#experience">Experience</a></li>
+        <li><a href="index.html#contact" class="nav-cta">Contact</a></li>
+      </ul>
+      <button class="theme-toggle theme-toggle-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── Article Hero Banner ─────────────────────────────────── -->
+  <div class="article-hero">
+    <div class="article-hero-inner">
+      <p class="article-hero-label">TripleTen · Sprint 14 — Computer Vision</p>
+      <h1 class="article-hero-title">Estimating Customer Age from Photos with ResNet50 Transfer Learning</h1>
+      <p class="article-hero-meta">By Viet Nguyen &nbsp;·&nbsp; Completed October 26, 2026 &nbsp;·&nbsp; 7 min read</p>
+    </div>
+  </div>
+
+  <!-- ── Article Content ─────────────────────────────────────── -->
+  <main class="article-body">
+
+    <a href="index.html#projects" class="article-back">← Back to Projects</a>
+
+    <div class="article-tldr">
+      <p class="article-tldr-label">At a Glance</p>
+      <ul class="article-tldr-list">
+        <li>Fine-tuned an ImageNet-pretrained ResNet50 to predict a shopper's age from a face photo, helping a supermarket chain comply with alcohol-sale laws</li>
+        <li>Reached a final validation MAE of 7.65 years (best 6.64 at epoch 17), under the 8-year target, across 7,591 labeled photos. Passed review on the second submission</li>
+        <li>Python, TensorFlow/Keras, ResNet50, ImageDataGenerator, Pandas, Matplotlib, GPU training</li>
+      </ul>
+    </div>
+
+    <!-- DEMO GIF -->
+    <div class="article-section reveal">
+      <img src="age-verification-demo.gif" alt="Age verification computer vision project demo: sample photos, age distribution and training curve" style="width:100%;border-radius:10px;border:1px solid rgba(100,255,218,0.14);margin-bottom:0;" />
+    </div>
+
+    <!-- PROBLEM -->
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">01</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Problem</h2>
+      <p class="article-p">
+        The supermarket chain Good Seed must not sell alcohol to underage customers. Checkout cameras already capture a photo whenever someone buys alcohol, so the business question was: <em>can computer vision estimate a customer's age from that photo well enough to help cashiers decide when to check ID?</em>
+      </p>
+      <p class="article-p">
+        The technical goal was a regression model that predicts age in years from a face image, with a validation <strong>Mean Absolute Error (MAE) of 8 years or less</strong>. MAE is the average size of the prediction error, so an MAE of 8 means predictions are off by about 8 years on average.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- SOLUTION -->
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">02</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Solution</h2>
+      <p class="article-p">
+        I explored the 7,591 labeled photos first, then used what I found to make modelling choices. I streamed the images from disk in batches with Keras <code>ImageDataGenerator</code>, split the data 75/25 into training and validation sets, and applied horizontal flips to the training set only. The model is a <strong>ResNet50 backbone pre-trained on ImageNet</strong>, followed by global average pooling and a single output neuron. I trained it end-to-end on a GPU for 20 epochs with Adam (learning rate 0.0001), MSE loss and MAE as the metric.
+      </p>
+      <p class="article-p">
+        The final validation MAE was <strong>7.65 years</strong>, which meets the target. My conclusion for the business was that the model works as a <strong>screening aid, not a replacement for ID checks</strong>, because a 7–8 year average error cannot reliably tell a 17-year-old from a 21-year-old.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- SKILLS APPLIED -->
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">03</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Skills Acquired</h2>
+      <ul class="article-ul skills-list">
+        <li><strong>Transfer learning</strong>: reused a ResNet50 trained on ImageNet (<code>include_top=False</code>) and fine-tuned it for age regression instead of training a CNN from scratch on a moderate-size dataset.</li>
+        <li><strong>TensorFlow / Keras</strong>: <code>Sequential</code>, <code>GlobalAveragePooling2D</code>, <code>Dense</code> and <code>Adam</code> for the model, and <code>flow_from_dataframe</code> with <code>class_mode='raw'</code> to feed a numeric target.</li>
+        <li><strong>Image data pipelines</strong>: batch loading from disk, pixel rescaling to [0, 1], resizing to 224×224, and a seeded <code>validation_split</code> so the training and validation subsets never overlap.</li>
+        <li><strong>Data augmentation</strong>: horizontal flips on training data only, because a mirrored face keeps the same age and validation results should stay unaltered.</li>
+        <li><strong>Exploratory analysis of image data</strong>: label distribution, data-quality checks, and visual inspection of sample photos for rotation, lighting, color and occlusions.</li>
+        <li><strong>GPU workflow</strong>: packaged the loader, model and training functions into a standalone script with <code>inspect.getsource</code> and ran it on a remote GPU platform.</li>
+        <li><strong>Reading training logs</strong>: diagnosed overfitting and an unstable epoch from per-epoch training and validation metrics.</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- HOOK -->
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">04</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Deep Dive</h2>
+      <p class="article-p">
+        Age estimation is harder than it looks. Two people of the same age can look very different, and the same person can look years older or younger depending on lighting, angle, makeup, glasses or a hat. The labels themselves are imperfect too. Spikes at round ages such as 50, 60 and 70 in this dataset suggest that some ages were estimated rather than exact.
+      </p>
+      <div class="callout">
+        A model that meets the MAE target overall can still be weak exactly where the business needs it most. The decision Good Seed cares about happens around age 21, but MAE averages errors across ages 1 to 100.
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- WHY THIS PROJECT -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Why This Project?</h2>
+      <p class="article-p">
+        This was Sprint 14 of my <strong>TripleTen AI and Machine Learning Bootcamp</strong>, the computer vision sprint. Sprint 12 introduced neural networks on tabular data. This sprint moved to convolutional networks, image pipelines and transfer learning, which is how most production vision systems are built today.
+      </p>
+      <p class="article-p">
+        The project also asks a responsible-AI question: what is a model with this error rate actually good for? Answering that honestly, instead of stopping at "the metric passed," is the part that carries over to real deployments.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- WHAT YOU'LL LEARN -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">What You'll Learn from This</h2>
+      <ul class="article-ul">
+        <li>Why transfer learning beats training a CNN from scratch on a few thousand images</li>
+        <li>How to stream thousands of images with <code>ImageDataGenerator</code> instead of loading them all into memory</li>
+        <li>Why augmentation belongs on the training set only, and why horizontal flips suit face data</li>
+        <li>How to spot overfitting and instability in a 20-epoch training log</li>
+        <li>How to turn a regression metric into a practical business recommendation</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- KEY TAKEAWAYS -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Key Takeaways</h2>
+      <ul class="article-ul">
+        <li><strong>Target met:</strong> final validation MAE of 7.65 years, under the 8-year requirement. The margin is thin, so I treat it as a pass, not a comfortable one</li>
+        <li><strong>Best epoch was 17</strong>, with a validation MAE of 6.64. Early stopping with <code>restore_best_weights=True</code> would have kept that model</li>
+        <li><strong>Overfitting:</strong> by epoch 20 training MAE (3.18) was less than half of validation MAE (7.65)</li>
+        <li><strong>One unstable epoch:</strong> validation MAE spiked to 11.46 at epoch 12, then recovered at epoch 13</li>
+        <li><strong>Business verdict:</strong> useful as a screening filter that prompts ID checks, not as an automatic age gate</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- DATASET -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">The Dataset</h2>
+      <p class="article-p">
+        A folder of 7,591 face photos plus a <code>labels.csv</code> file mapping each file name to the person's real age. There are no missing values and no duplicate file names, and the image generator found a photo for every label.
+      </p>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Column</th><th>Type</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label"><code>file_name</code></td><td>String</td><td>Image file in <code>final_files/</code> (e.g. <code>000000.jpg</code>)</td></tr>
+            <tr><td class="td-label"><code>real_age</code></td><td>Integer</td><td><strong>TARGET</strong>: age in years (1–100)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure style="margin:1.5rem 0 0;">
+        <img src="age-verification-histogram.png" alt="Histogram of ages in the dataset with a dashed line at the legal drinking age of 21" style="width:100%;border-radius:10px;border:1px solid rgba(100,255,218,0.14);background:#fff;" loading="lazy" />
+        <figcaption style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">Age distribution of all 7,591 photos, with the legal drinking age (21) marked. Notebook output.</figcaption>
+      </figure>
+      <ul class="article-ul" style="margin-top:1.25rem;">
+        <li>The distribution is <strong>right-skewed</strong>, peaking around ages 25–30. Most photos are of people in their 20s and 30s.</li>
+        <li><strong>Sparse groups:</strong> school-age children (about 5–14) and adults over 60. Very few photos are above 80.</li>
+        <li>There is a cluster at ages 1–3, and spikes at <strong>round ages (50, 60, 70)</strong> that suggest some labels were estimated.</li>
+        <li>Many photos fall in the <strong>15–25 range</strong>, which is the zone that matters most for the alcohol decision.</li>
+      </ul>
+      <figure style="margin:1.5rem 0 0;">
+        <img src="age-verification-samples.jpg" alt="Grid of 15 sample face photos from the dataset, each titled with the person's age" style="width:100%;border-radius:10px;border:1px solid rgba(100,255,218,0.14);background:#fff;" loading="lazy" />
+        <figcaption style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">One batch of 15 photos from the generator, with their labeled ages. Notebook output.</figcaption>
+      </figure>
+      <div class="callout">
+        The faces are already cropped and centered, so no face-detection step is needed. But the photos vary a lot: some are rotated with black borders, one is black-and-white, some are dark, and several have glasses, caps, a veil or a microphone partly covering the face. All of these hide age cues and make prediction harder.
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- MODEL ARCHITECTURE -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Model Architecture</h2>
+      <p class="article-p">
+        ResNet50 without its classification head turns each 224×224 photo into a 7×7×2048 feature map. Global average pooling collapses that into one 2048-value vector per image, and a single dense neuron turns the vector into an age. The ReLU activation on the output keeps predictions non-negative. All layers, including the backbone, were trainable.
+      </p>
+      <div class="arch-diagram">
+        <span class="arch-node">Input</span>                    <span class="arch-dim">(224 × 224 × 3, pixels rescaled to [0, 1])</span><br>
+        &nbsp;&nbsp;<span class="arch-arrow">↓</span><br>
+        <span class="arch-node">ResNet50 backbone</span>        <span class="arch-note">← ImageNet weights, include_top=False, fine-tuned</span><br>
+        &nbsp;&nbsp;<span class="arch-arrow">↓</span>  <span class="arch-dim">(7 × 7 × 2048)</span><br>
+        <span class="arch-node">GlobalAveragePooling2D</span>   <span class="arch-note">← one 2048-value vector per image</span><br>
+        &nbsp;&nbsp;<span class="arch-arrow">↓</span><br>
+        <span class="arch-node">Dense(1, ReLU)</span>           <span class="arch-note">← predicted age in years (non-negative)</span><br><br>
+        <span class="arch-note">Optimizer: Adam (lr = 0.0001) &nbsp;|&nbsp; Loss: MSE &nbsp;|&nbsp; Metric: MAE &nbsp;|&nbsp; Batch size: 16 &nbsp;|&nbsp; Epochs: 20</span>
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- ANALYSIS PROCESS -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">My Process</h2>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 1</p>
+        <h3 class="phase-title">Load Labels &amp; Stream Images</h3>
+        <p class="article-p">
+          The labels load as a normal CSV file. The 7,591 photos are too many to hold in memory at once, so a generator reads them from disk in batches and confirms that every label has a matching file.
+        </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block">labels = pd.<span class="fn">read_csv</span>(<span class="str">'/datasets/faces/labels.csv'</span>)   <span class="cm"># 7,591 rows, 2 columns, no nulls</span>
+
+<span class="cm"># Read photos in batches instead of all at once</span>
+datagen = <span class="acc">ImageDataGenerator</span>(rescale=<span class="num">1.</span>/<span class="num">255</span>)
+gen_flow = datagen.<span class="fn">flow_from_dataframe</span>(
+    dataframe=labels,
+    directory=<span class="str">'/datasets/faces/final_files/'</span>,
+    x_col=<span class="str">'file_name'</span>,
+    y_col=<span class="str">'real_age'</span>,
+    target_size=(<span class="num">224</span>, <span class="num">224</span>),
+    class_mode=<span class="str">'raw'</span>,      <span class="cm"># numeric target for regression</span>
+    batch_size=<span class="num">32</span>,
+    seed=<span class="num">12345</span>
+)
+<span class="cm"># Found 7591 validated image filenames.</span></pre>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 2</p>
+        <h3 class="phase-title">Exploratory Data Analysis</h3>
+        <p class="article-p">
+          I checked data quality, plotted the age distribution with the legal drinking age marked, and displayed a batch of 15 photos to see what the model would actually be looking at (both figures are shown in <em>The Dataset</em> above).
+        </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="fn">print</span>(<span class="fn">f</span><span class="str">"Duplicate file names: {labels['file_name'].duplicated().sum()}"</span>)  <span class="cm"># 0</span>
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"Age range: {labels['real_age'].min()} to {labels['real_age'].max()}"</span>)  <span class="cm"># 1 to 100</span>
+
+labels[<span class="str">'real_age'</span>].<span class="fn">hist</span>(bins=<span class="num">50</span>, figsize=(<span class="num">10</span>, <span class="num">5</span>))
+plt.<span class="fn">axvline</span>(<span class="num">21</span>, color=<span class="str">'red'</span>, linestyle=<span class="str">'--'</span>, label=<span class="str">'Legal drinking age (21)'</span>)
+
+<span class="cm"># Display 15 sample photos with their ages</span>
+images, ages = <span class="fn">next</span>(gen_flow)
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">15</span>):
+    fig.<span class="fn">add_subplot</span>(<span class="num">3</span>, <span class="num">5</span>, i + <span class="num">1</span>)
+    plt.<span class="fn">imshow</span>(images[i])
+    plt.<span class="fn">title</span>(<span class="fn">f</span><span class="str">"Age: {int(ages[i])}"</span>)</pre>
+        </div>
+        <p class="article-p">
+          The EDA drove three modelling decisions: use <strong>transfer learning</strong> because 7,591 images is moderate for deep learning, use <strong>horizontal flips only</strong> because some photos are already rotated, and expect <strong>larger errors</strong> for school-age children and adults over 60.
+        </p>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 3</p>
+        <h3 class="phase-title">Train / Validation Loaders</h3>
+        <p class="article-p">
+          Both loaders use the same dataframe, the same <code>validation_split=0.25</code> and the same seed, so the two subsets never overlap. Only the training generator flips images.
+        </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="kw">def</span> <span class="fn">load_train</span>(path):
+    labels = pd.<span class="fn">read_csv</span>(path + <span class="str">'labels.csv'</span>)
+    train_datagen = <span class="acc">ImageDataGenerator</span>(
+        validation_split=<span class="num">0.25</span>,
+        rescale=<span class="num">1.</span>/<span class="num">255</span>,
+        horizontal_flip=<span class="acc">True</span>          <span class="cm"># augmentation: training only</span>
+    )
+    <span class="kw">return</span> train_datagen.<span class="fn">flow_from_dataframe</span>(
+        dataframe=labels, directory=path + <span class="str">'final_files/'</span>,
+        x_col=<span class="str">'file_name'</span>, y_col=<span class="str">'real_age'</span>,
+        target_size=(<span class="num">224</span>, <span class="num">224</span>), batch_size=<span class="num">16</span>,
+        class_mode=<span class="str">'raw'</span>, subset=<span class="str">'training'</span>, seed=<span class="num">12345</span>
+    )
+
+<span class="cm"># load_test() is identical except: no horizontal_flip, subset='validation'</span></pre>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 4</p>
+        <h3 class="phase-title">Build the Model</h3>
+        <p class="article-p">
+          A small learning rate (0.0001) lets the pre-trained weights adapt to faces without being overwritten by large early updates. MSE is the training loss, and MAE is tracked because it is the business metric and is easy to read in years.
+        </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="kw">def</span> <span class="fn">create_model</span>(input_shape):
+    backbone = <span class="acc">ResNet50</span>(
+        input_shape=input_shape,
+        weights=<span class="str">'imagenet'</span>,
+        include_top=<span class="acc">False</span>
+    )
+    model = <span class="acc">Sequential</span>()
+    model.<span class="fn">add</span>(backbone)
+    model.<span class="fn">add</span>(<span class="acc">GlobalAveragePooling2D</span>())
+    model.<span class="fn">add</span>(<span class="acc">Dense</span>(<span class="num">1</span>, activation=<span class="str">'relu'</span>))
+
+    model.<span class="fn">compile</span>(optimizer=<span class="acc">Adam</span>(learning_rate=<span class="num">0.0001</span>),
+                  loss=<span class="str">'mse'</span>, metrics=[<span class="str">'mae'</span>])
+    <span class="kw">return</span> model</pre>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 5</p>
+        <h3 class="phase-title">Train on the GPU Platform</h3>
+        <p class="article-p">
+          The notebook writes the imports and the four functions into <code>run_model_on_gpu.py</code> with <code>inspect.getsource</code>, so the script that runs on the GPU matches the notebook exactly. Training ran for 20 epochs at 356 steps per epoch, about 35 seconds each.
+        </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="kw">with</span> <span class="fn">open</span>(<span class="str">'run_model_on_gpu.py'</span>, <span class="str">'w'</span>) <span class="kw">as</span> f:
+    f.<span class="fn">write</span>(init_str)
+    <span class="kw">for</span> fn_name <span class="kw">in</span> [load_train, load_test, create_model, train_model]:
+        f.<span class="fn">write</span>(inspect.<span class="fn">getsource</span>(fn_name))
+
+<span class="cm"># GPU log, last epoch:</span>
+<span class="cm"># Epoch 20/20  356/356 - 35s - loss: 17.0187 - mae: 3.1785 - val_loss: 93.4115 - val_mae: 7.6512</span></pre>
+        </div>
+        <div class="chart-highlight">
+          <p style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin:0 0 0.75rem;">⚡ Try It — Interactive Chart</p>
+          <figure style="margin:0;">
+            <div id="maeInteractive" style="border-radius:8px;overflow:hidden;"></div>
+            <figcaption style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">Training vs. validation MAE for all 20 epochs, from the GPU training log</figcaption>
+          </figure>
+        </div>
+        <script>
+          (function () {
+            var palettes = {
+              dark:  { title: '#e6f1ff', muted: '#8892b0', label: '#ccd6f6', train: '#64ffda', valid: '#ffad6a', target: '#ff6e6e' },
+              light: { title: '#1a202c', muted: '#4b5563', label: '#111111', train: '#0d9488', valid: '#c2410c', target: '#b91c1c' }
+            };
+
+            function buildOptions(theme) {
+              var c = palettes[theme] || palettes.dark;
+              return {
+                chart: { type: 'line', backgroundColor: 'transparent' },
+                title: { text: 'Training vs Validation MAE Over Epochs', style: { color: c.title } },
+                subtitle: { text: 'Final val MAE 7.65 · Best 6.64 at epoch 17 · Target ≤ 8', style: { color: c.muted } },
+                xAxis: {
+                  title: { text: 'Epoch', style: { color: c.muted } },
+                  min: 1,
+                  max: 20,
+                  tickInterval: 1,
+                  labels: { style: { color: c.label } },
+                  lineColor: c.muted,
+                  tickColor: c.muted
+                },
+                yAxis: {
+                  title: { text: 'MAE (years)', style: { color: c.muted } },
+                  labels: { style: { color: c.label } },
+                  gridLineColor: 'rgba(136,146,176,0.2)',
+                  min: 0,
+                  plotLines: [{ value: 8, dashStyle: 'Dash', color: c.target, width: 1.5, label: { text: 'Target MAE = 8', style: { color: c.target } } }]
+                },
+                tooltip: { shared: true, valueDecimals: 2, valueSuffix: ' yrs' },
+                legend: { itemStyle: { color: c.label }, itemHoverStyle: { color: c.title } },
+                series: [
+                  {
+                    name: 'Training MAE',
+                    color: c.train,
+                    data: [[1,7.4339],[2,6.6707],[3,6.3992],[4,6.1407],[5,5.5913],[6,5.2223],[7,4.7951],[8,4.7402],[9,4.4271],[10,4.1411],[11,3.9700],[12,4.0428],[13,3.7407],[14,3.8116],[15,3.6746],[16,3.4430],[17,3.2205],[18,3.1295],[19,3.1421],[20,3.1785]]
+                  },
+                  {
+                    name: 'Validation MAE',
+                    color: c.valid,
+                    data: [[1,8.4921],[2,8.6035],[3,7.4454],[4,8.3481],[5,8.2192],[6,7.0332],[7,7.3359],[8,6.7239],[9,6.8529],[10,6.9629],[11,7.1866],[12,11.4591],[13,7.2467],[14,7.1401],[15,6.7841],[16,6.8304],[17,6.6419],[18,6.7226],[19,6.9908],[20,7.6512]]
+                  }
+                ],
+                credits: { enabled: false }
+              };
+            }
+
+            function currentTheme() {
+              return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            }
+
+            var chart = Highcharts.chart('maeInteractive', buildOptions(currentTheme()));
+
+            document.querySelectorAll('.theme-toggle-btn').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                setTimeout(function () {
+                  chart.update(buildOptions(currentTheme()));
+                }, 0);
+              });
+            });
+          })();
+        </script>
+        <div class="chart-highlight">
+          <p style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin:0 0 0.75rem;">⚡ Try It — Interactive Chart</p>
+          <figure style="margin:0;">
+            <div id="lossInteractive" style="border-radius:8px;overflow:hidden;"></div>
+            <figcaption style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">Training vs. validation loss (MSE) for all 20 epochs, from the GPU training log</figcaption>
+          </figure>
+        </div>
+        <script>
+          (function () {
+            var palettes = {
+              dark:  { title: '#e6f1ff', muted: '#8892b0', label: '#ccd6f6', train: '#64ffda', valid: '#ffad6a' },
+              light: { title: '#1a202c', muted: '#4b5563', label: '#111111', train: '#0d9488', valid: '#c2410c' }
+            };
+
+            function buildOptions(theme) {
+              var c = palettes[theme] || palettes.dark;
+              return {
+                chart: { type: 'line', backgroundColor: 'transparent' },
+                title: { text: 'Training vs Validation Loss (MSE) Over Epochs', style: { color: c.title } },
+                subtitle: { text: 'The widening gap is the overfitting signal', style: { color: c.muted } },
+                xAxis: {
+                  title: { text: 'Epoch', style: { color: c.muted } },
+                  min: 1,
+                  max: 20,
+                  tickInterval: 1,
+                  labels: { style: { color: c.label } },
+                  lineColor: c.muted,
+                  tickColor: c.muted
+                },
+                yAxis: {
+                  title: { text: 'Loss (MSE, years²)', style: { color: c.muted } },
+                  labels: { style: { color: c.label } },
+                  gridLineColor: 'rgba(136,146,176,0.2)',
+                  min: 0
+                },
+                tooltip: { shared: true, valueDecimals: 2 },
+                legend: { itemStyle: { color: c.label }, itemHoverStyle: { color: c.title } },
+                series: [
+                  {
+                    name: 'Training Loss',
+                    color: c.train,
+                    data: [[1,95.3532],[2,76.8372],[3,69.9428],[4,64.4249],[5,52.8486],[6,46.3094],[7,38.2617],[8,37.4804],[9,33.5237],[10,28.5170],[11,27.0142],[12,27.4564],[13,23.7961],[14,24.6167],[15,22.2604],[16,20.1899],[17,17.3425],[18,16.5249],[19,16.6140],[20,17.0187]]
+                  },
+                  {
+                    name: 'Validation Loss',
+                    color: c.valid,
+                    data: [[1,124.3362],[2,127.6357],[3,91.1531],[4,124.0287],[5,109.1004],[6,85.1038],[7,92.0900],[8,80.0016],[9,83.2579],[10,83.5056],[11,92.1290],[12,185.6307],[13,92.3429],[14,92.4542],[15,82.5822],[16,86.3830],[17,78.4369],[18,81.7731],[19,80.9727],[20,93.4115]]
+                  }
+                ],
+                credits: { enabled: false }
+              };
+            }
+
+            function currentTheme() {
+              return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            }
+
+            var chart2 = Highcharts.chart('lossInteractive', buildOptions(currentTheme()));
+
+            document.querySelectorAll('.theme-toggle-btn').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                setTimeout(function () {
+                  chart2.update(buildOptions(currentTheme()));
+                }, 0);
+              });
+            });
+          })();
+        </script>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Part 6</p>
+        <h3 class="phase-title">Read the Training Log</h3>
+        <p class="article-p">
+          Training MAE fell steadily from 7.43 to 3.18. Validation MAE improved more slowly. It stayed below 8 from epoch 6 onward with one exception, and it settled between about 6.6 and 7.7 after epoch 8.
+        </p>
+        <div class="result-table-wrap">
+          <table class="result-table">
+            <thead>
+              <tr><th>Epoch</th><th>Train MAE</th><th>Val MAE</th><th>Note</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="td-label">1</td><td>7.43</td><td class="badge-fail">8.49</td><td class="badge-note">Above target</td></tr>
+              <tr><td class="td-label">6</td><td>5.22</td><td>7.03</td><td class="badge-note">First epoch under 8 for good</td></tr>
+              <tr><td class="td-label">12</td><td>4.04</td><td class="badge-fail">11.46</td><td class="badge-note">Instability spike</td></tr>
+              <tr><td class="td-label">17</td><td>3.22</td><td class="badge-best">6.64</td><td class="badge-note">Best validation epoch</td></tr>
+              <tr><td class="td-label">20</td><td>3.18</td><td class="badge-pass">7.65</td><td class="badge-note">Final model, meets target</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="article-p">
+          Two things stand out. First, <strong>overfitting</strong>: training error kept falling while validation error flattened, and validation loss jumped from about 81 to 93.41 in the final epoch alone. Second, the <strong>epoch 12 spike</strong> to 11.46 is the kind of instability you get when fine-tuning a large network on a moderate dataset. Because I trained a fixed 20 epochs with no early stopping, the saved model is the epoch 20 model (7.65), not the stronger epoch 17 model (6.64).
+        </p>
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- FINAL RESULTS -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Final Results</h2>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Metric</th><th>Value</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-label">Final validation MAE</td>
+              <td class="badge-best">7.65 years</td>
+              <td class="badge-note">Target ≤ 8: met, with a thin margin</td>
+            </tr>
+            <tr>
+              <td class="td-label">Best validation MAE</td>
+              <td>6.64 years</td>
+              <td class="badge-note">Epoch 17, not kept (no early stopping)</td>
+            </tr>
+            <tr>
+              <td class="td-label">Final training MAE</td>
+              <td>3.18 years</td>
+              <td class="badge-note">Less than half of validation: overfitting</td>
+            </tr>
+            <tr>
+              <td class="td-label">Validation MAE range</td>
+              <td>6.64 – 11.46</td>
+              <td class="badge-note">Spike at epoch 12</td>
+            </tr>
+            <tr>
+              <td class="td-label">Reviewer status</td>
+              <td class="badge-pass">PASSED — Iteration 2 ✓</td>
+              <td class="badge-note">Revision made the sample photos visible and completed the checklist</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- BUSINESS RECOMMENDATION -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Can Computer Vision Help Good Seed?</h2>
+      <p class="article-p">
+        <strong>Yes, as a support tool, not as a replacement for ID checks.</strong> An average error of 7–8 years is too large to separate a 17-year-old from a 21-year-old. A 17-year-old could easily be predicted as 24 or 25.
+      </p>
+      <p class="article-p">
+        A practical design is a <strong>screening filter</strong>. If the predicted age is below a safe threshold (for example under 30, roughly 21 plus the MAE), the register prompts the cashier to check ID. Customers who clearly look older pass through without delay. The final decision stays with staff.
+      </p>
+      <div class="callout">
+        That threshold has a cost. Most shoppers in this data are in their 20s and 30s, so an "under 30" rule would still flag a large share of customers. Raising the threshold catches more minors but saves fewer ID checks, and this trade-off should be set with the business, not by the model.
+      </div>
+      <p class="article-p">
+        The same model could also support <strong>customer analytics</strong> (age groups by store, time of day or season), <strong>other age-restricted products</strong> such as tobacco or lottery tickets, and <strong>self-checkout</strong> flagging for staff review.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- MAIN TAKEAWAYS -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Main Takeaways</h2>
+      <ul class="article-ul">
+        <li><strong>Transfer learning makes moderate datasets workable.</strong> ResNet50 already knows edges, textures and shapes from ImageNet, so 7,591 photos were enough to learn age cues on top of that.</li>
+        <li><strong>Let the EDA choose the augmentation.</strong> Flips keep a face's age, and the photos were already rotated, so heavy rotation would only add noise.</li>
+        <li><strong>The last epoch is not always the best epoch.</strong> Without early stopping, I kept a model about one year worse than my best.</li>
+        <li><strong>An average metric can hide the cases that matter.</strong> MAE across ages 1–100 says little about accuracy at 17–21, where the legal decision is made.</li>
+        <li><strong>Passing the metric is not the same as solving the problem.</strong> The honest recommendation is a cashier-assist tool, not an automatic age gate.</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- GROWTH CALLOUT -->
+    <div class="article-section reveal">
+      <div class="growth-block">
+        <p class="growth-block-label">What I Learned &amp; Why It Matters to Employers</p>
+        <p>
+          Sprint 14 took me from tabular neural networks to computer vision: image pipelines, pre-trained CNNs and GPU training. The more valuable lesson was judgment. The model met its target, but reading the log showed overfitting, an unstable epoch and a better checkpoint I didn't keep. Thinking about the business showed that a 7.65-year average error can't make a legal decision on its own. Being able to say clearly what a model can and cannot be trusted with is what makes a vision system safe to deploy.
+        </p>
+      </div>
+    </div>
+
+    <!-- CONCLUSION -->
+    <div class="article-section reveal">
+      <h2 class="article-h2">Conclusion &amp; Reflections</h2>
+      <p class="article-p">
+        A fine-tuned ResNet50 estimated age from face photos with a final validation MAE of 7.65 years, meeting the project target. Transfer learning did most of the heavy lifting, and the EDA shaped the augmentation and set realistic expectations for where the model would struggle.
+      </p>
+      <p class="article-p">
+        If I had more time, I would add <code>EarlyStopping(restore_best_weights=True)</code> and a <code>ReduceLROnPlateau</code> schedule to keep the best epoch and smooth spikes like epoch 12. I would add <code>Dropout</code> or freeze part of the backbone to narrow the train/validation gap, and measure MAE specifically on ages 15–25. I would also try a direct "under 21 vs. 21+" classifier, which matches the business question more closely than predicting an exact age.
+      </p>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Project Requirement</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">Exploratory data analysis performed</td><td class="badge-pass">COMPLETE ✓</td></tr>
+            <tr><td class="td-label">EDA results presented in the notebook</td><td class="badge-pass">YES — histogram + 15-photo grid ✓</td></tr>
+            <tr><td class="td-label">Model training code included</td><td class="badge-pass">YES — 4 functions + GPU script ✓</td></tr>
+            <tr><td class="td-label">Training output included</td><td class="badge-pass">YES — full 20-epoch log ✓</td></tr>
+            <tr><td class="td-label">Validation MAE ≤ 8</td><td class="badge-pass">7.65 ✓</td></tr>
+            <tr><td class="td-label">Findings based on model results</td><td class="badge-pass">YES — business recommendation ✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CALL TO ACTION -->
+    <div class="article-cta">
+      <h3>Want to Explore the Full Notebook?</h3>
+      <p>The complete EDA, model code, GPU script and training log are on GitHub.</p>
+      <div class="cta-buttons">
+        <a href="https://github.com/viet-in-tech/tripleten-sprint-14-computer-vision"
+           class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+          View Notebook on GitHub →
+        </a>
+        <a href="https://linkedin.com/in/viet-in-tech/"
+           class="btn btn-outline" target="_blank" rel="noopener noreferrer">
+          Connect on LinkedIn
+        </a>
+        <a href="index.html#projects" class="btn btn-outline">← Back to Projects</a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="container">
+      <p>Designed &amp; built by <span class="accent">Viet Nguyen</span></p>
+      <p class="footer-sub">Built with HTML, CSS &amp; JavaScript · 2026</p>
+      <p class="footer-hint">↑↑↓↓←→←→BA</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
