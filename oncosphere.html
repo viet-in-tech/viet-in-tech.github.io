@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connecting Cancer Care Records with PostgreSQL, FHIR &amp; FastAPI — Viet Nguyen</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Article Page Styles ──────────────────────────────────── */
+    .article-hero {
+      min-height: 320px;
+      background: linear-gradient(135deg,
+        #020508 0%,
+        #050d1a 20%,
+        #08152b 45%,
+        #0d1e3d 72%,
+        #112240 100%
+      );
+      display: flex;
+      align-items: flex-end;
+      padding: 5rem 1.5rem 2.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .article-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 25% 60%, rgba(100,255,218,0.07) 0%, transparent 65%);
+    }
+
+    .article-hero-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .article-hero-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      opacity: 0.9;
+    }
+
+    .article-hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 4.5vw, 2.75rem);
+      font-weight: 700;
+      background: linear-gradient(90deg, #ff72cb, #ffad6a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+    }
+
+    .article-hero-meta {
+      font-size: 0.85rem;
+      color: rgba(204, 214, 246, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Article Body ─────────────────────────────────────────── */
+    .article-body {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .article-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: none;
+      margin-bottom: 3rem;
+      opacity: 0.65;
+      transition: opacity 0.2s;
+    }
+    .article-back:hover { opacity: 1; color: var(--accent); }
+
+    .article-section { margin-bottom: 3rem; }
+
+    .article-h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      margin-top: 0;
+    }
+
+    .article-p {
+      color: var(--text);
+      line-height: 1.85;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+
+    .article-p code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      color: var(--accent);
+      background: rgba(100,255,218,0.07);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+    }
+
+    .article-ul {
+      color: var(--text);
+      line-height: 1.85;
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .article-ul li { margin-bottom: 0.65rem; }
+
+    .article-divider {
+      border: none;
+      border-top: 1px solid rgba(100,255,218,0.1);
+      margin: 2.75rem 0;
+    }
+
+    /* Callout box */
+    .callout {
+      background: rgba(100,255,218,0.04);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 1.1rem 1.5rem;
+      margin: 1.5rem 0;
+      color: var(--text);
+      font-style: italic;
+      line-height: 1.75;
+    }
+
+    /* Phase blocks */
+    .phase-block {
+      margin-bottom: 2.25rem;
+      padding-left: 1.25rem;
+      border-left: 2px solid rgba(100,255,218,0.18);
+    }
+
+    .phase-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      opacity: 0.8;
+    }
+
+    .phase-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 0.75rem;
+    }
+
+    /* Results tables */
+    .result-table-wrap {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      border-radius: 8px;
+    }
+
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      background: rgba(10,25,47,0.85);
+      border: 1px solid rgba(100,255,218,0.14);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .result-table th {
+      background: rgba(100,255,218,0.06);
+      color: var(--accent);
+      padding: 0.7rem 1rem;
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid rgba(100,255,218,0.14);
+    }
+
+    .result-table td {
+      padding: 0.65rem 1rem;
+      color: var(--text);
+      border-bottom: 1px solid rgba(100,255,218,0.06);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .result-table tr:last-child td { border-bottom: none; }
+    .result-table tr:hover td { background: rgba(100,255,218,0.02); }
+
+    .td-label { font-family: 'Inter', sans-serif; font-size: 0.88rem; }
+
+    .badge-pass  { color: #4ade80; font-weight: 600; }
+    .badge-fail  { color: #f87171; }
+    .badge-best  { color: var(--accent); font-weight: 600; }
+    .badge-note  { color: var(--text-muted); font-size: 0.78rem; }
+
+    /* CTA */
+    .article-cta {
+      text-align: center;
+      padding: 3rem 1rem;
+      border-top: 1px solid rgba(100,255,218,0.1);
+      margin-top: 1rem;
+    }
+
+    .article-cta h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.4rem;
+      color: #e6f1ff;
+      margin-bottom: 0.6rem;
+    }
+
+    .article-cta p {
+      color: var(--text-muted);
+      margin-bottom: 1.75rem;
+      font-size: 0.95rem;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    strong { color: #e6f1ff; }
+    em     { color: var(--text-muted); }
+
+    /* ── Code Blocks ──────────────────────────────────────────── */
+    .code-wrap {
+      margin: 1.5rem 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(100,255,218,0.12);
+    }
+
+    .code-header {
+      background: #1a2744;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .code-dot-r { background: #ff5f57; }
+    .code-dot-y { background: #febc2e; }
+    .code-dot-g { background: #28c840; }
+
+    .code-block {
+      background: #0d1829;
+      padding: 1.25rem 1.5rem;
+      margin: 0;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.75;
+      color: #cdd6f4;
+    }
+
+    .code-block .kw  { color: #c792ea; }
+    .code-block .fn  { color: #82aaff; }
+    .code-block .str { color: #c3e88d; }
+    .code-block .num { color: #f78c6c; }
+    .code-block .cm  { color: #546e7a; font-style: italic; }
+    .code-block .acc { color: #64ffda; }
+
+    /* Architecture diagram */
+    .arch-diagram {
+      background: rgba(10,25,47,0.85);
+      border: 1px solid rgba(100,255,218,0.14);
+      border-radius: 10px;
+      padding: 1.75rem;
+      margin: 1.5rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: #cdd6f4;
+      line-height: 2;
+      overflow-x: auto;
+    }
+
+    .arch-node {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .arch-arrow {
+      color: rgba(100,255,218,0.4);
+    }
+
+    /* Growth / learning callout */
+    .growth-block {
+      background: rgba(100,255,218,0.03);
+      border: 1px solid rgba(100,255,218,0.12);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.75rem 0;
+    }
+    .growth-block-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      opacity: 0.8;
+    }
+    .growth-block p {
+      color: var(--text);
+      line-height: 1.8;
+      margin: 0;
+    }
+
+    @media (max-width: 600px) {
+      .article-hero { min-height: 260px; padding: 4.5rem 1rem 2rem; }
+      .article-body { padding: 2rem 1rem 3rem; }
+      .article-back { margin-bottom: 2rem; }
+      .result-table { font-size: 0.78rem; }
+      .result-table td, .result-table th { padding: 0.55rem 0.65rem; }
+    }
+
+    /* ── Light Theme Overrides ──────────────────────────────── */
+    [data-theme="light"] .article-p code { background: rgba(13,148,136,0.08); }
+    [data-theme="light"] .article-divider { border-top-color: var(--border); }
+    [data-theme="light"] .callout { background: rgba(13,148,136,0.05); }
+    [data-theme="light"] .phase-block { border-left-color: rgba(13,148,136,0.4); }
+    [data-theme="light"] .result-table { background: #ffffff; border-color: var(--border); }
+    [data-theme="light"] .result-table th { background: rgba(13,148,136,0.06); border-bottom-color: var(--border); }
+    [data-theme="light"] .result-table td { border-bottom-color: var(--border); }
+    [data-theme="light"] .result-table tr:hover td { background: rgba(13,148,136,0.03); }
+    [data-theme="light"] .article-cta { border-top-color: var(--border); }
+    [data-theme="light"] .article-cta h3 { color: var(--text); }
+    [data-theme="light"] strong { color: var(--text); }
+    [data-theme="light"] .code-wrap { border-color: var(--border); }
+    [data-theme="light"] .growth-block { background: rgba(13,148,136,0.04); border-color: rgba(13,148,136,0.18); }
+    [data-theme="light"] .arch-diagram { background: #ffffff; border-color: var(--border); }
+    /* Section markers */
+    .section-marker {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .section-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.22em;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+    .section-divider {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, rgba(100,255,218,0.35), rgba(100,255,218,0));
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Tile Grid Cursor ───────────────────────────────────── -->
+  <canvas id="tileCanvas"></canvas>
+
+  <!-- ── Preloader ──────────────────────────────────────────── -->
+  <div class="preloader" id="preloader">
+    <div class="preloader-inner">
+      <div class="preloader-logo">VN</div>
+      <div class="preloader-bar"><div class="preloader-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ── Film Grain Overlay ─────────────────────────────────── -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- ── Easter Egg Modal ───────────────────────────────────── -->
+  <div class="easter-egg" id="easterEgg" role="dialog" aria-modal="true">
+    <div class="easter-egg-inner">
+      <p class="easter-egg-title">🎉 Secret Unlocked!</p>
+      <p>You found it! Viet's robotics teams qualified for 4 consecutive World Championships — that's the real Easter egg. ↑↑↓↓←→←→BA</p>
+      <button onclick="document.getElementById('easterEgg').classList.remove('active')">Close</button>
+    </div>
+  </div>
+
+  <!-- ── Navigation ─────────────────────────────────────────── -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a class="nav-logo" href="index.html">VN</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html#about">About</a></li>
+        <li><a href="index.html#projects">Projects</a></li>
+        <li><a href="index.html#skills">Skills</a></li>
+        <li><a href="index.html#experience">Experience</a></li>
+        <li><a href="index.html#contact" class="nav-cta">Contact</a></li>
+      </ul>
+      <button class="theme-toggle theme-toggle-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── Article Hero Banner ─────────────────────────────────── -->
+  <div class="article-hero">
+    <div class="article-hero-inner">
+      <p class="article-hero-label">Georgia Tech CS 6440 · Health Informatics Practicum</p>
+      <h1 class="article-hero-title">Connecting Cancer Care Records with PostgreSQL, FHIR &amp; FastAPI</h1>
+      <p class="article-hero-meta">By Viet Nguyen &nbsp;·&nbsp; Team project, Fall 2026 &nbsp;·&nbsp; 8 min read</p>
+    </div>
+  </div>
+
+  <!-- ── Article Content ─────────────────────────────────────── -->
+  <main class="article-body">
+
+    <a href="index.html#projects" class="article-back">← Back to Projects</a>
+
+    <div class="article-tldr">
+      <p class="article-tldr-label">At a Glance</p>
+      <ul class="article-tldr-list">
+        <li>Oncosphere is a cancer care dashboard that gives patients and providers a shared view of one record, built by a four-person team and live at <a href="https://oncosphere.vercel.app/" target="_blank" rel="noopener noreferrer">oncosphere.vercel.app</a></li>
+        <li>My database work: the shared PostgreSQL connection layer (SQLAlchemy) that the backend's local queries run through</li>
+        <li>I also built FHIR routes for patients, medications and observations, shared FHIR error handling, and the Medical History page</li>
+        <li>PostgreSQL, SQLAlchemy, Supabase, FHIR R4, FastAPI, React, TypeScript, Docker, Google Cloud Run, Vercel</li>
+      </ul>
+    </div>
+
+    <!-- DEMO GIF -->
+    <div class="article-section reveal">
+      <img src="oncosphere-demo.gif" alt="Oncosphere cancer care dashboard demo" style="width:100%;border-radius:10px;border:1px solid rgba(100,255,218,0.14);margin-bottom:0;" />
+    </div>
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">01</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Problem</h2>
+      <p class="article-p">
+        Cancer care produces a lot of information: a diagnosis and stage, a care plan, medications, lab results, and visit after visit. That record keeps growing while the patient and the care team are still making decisions from it. When the pieces sit in separate places, neither side sees the whole picture.
+      </p>
+      <p class="article-p">
+        The project question was how to put that record in front of both people. A patient needs to follow their own care, and a provider needs to move across several patients, but both should be reading the same underlying data.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">02</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Solution</h2>
+      <p class="article-p">
+        <a href="https://oncosphere.vercel.app/" target="_blank" rel="noopener noreferrer">Oncosphere</a> is a web app with two portals. The patient portal shows one person their diagnosis, care plan, medications, visit history, lab trends and appointments. The provider portal lists the patients assigned to that provider and opens each chart.
+      </p>
+      <figure style="margin:1.75rem 0 1.25rem;">
+        <img src="oncosphere-overview.jpg" alt="Oncosphere provider portal listing three synthetic patients" loading="lazy" decoding="async" style="width:100%;display:block;border-radius:10px;border:1px solid rgba(100,255,218,0.14);" />
+        <figcaption style="font-size:0.82rem;color:var(--text-muted);margin-top:0.6rem;line-height:1.6;">The provider portal. Every patient shown is synthetic.</figcaption>
+      </figure>
+      <p class="article-p">
+        The clinical record comes from a <strong>FHIR R4</strong> server. FHIR is a widely used standard for exchanging health data, so the app reads standard resources such as <code>Patient</code>, <code>Condition</code>, <code>Encounter</code> and <code>MedicationRequest</code> instead of a format we made up. Logins, appointments, messages and notes live in our own PostgreSQL database.
+      </p>
+      <div class="callout">
+        No real patient data was used. The demo patients are made up, and the app reads them from the public HAPI FHIR test server.
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">03</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">My Database Work</h2>
+      <p class="article-p">
+        I built the connection between the FastAPI backend and PostgreSQL. It is a small file with a lot resting on it: when the app runs locally, its logins, appointments, messages and notes all go through this one engine.
+      </p>
+      <h3 class="phase-title" style="margin-top:1.75rem;">The connection layer</h3>
+      <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="cm"># backend/db/session.py</span>
+<span class="kw">import</span> os
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+<span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine
+
+<span class="cm"># Load the shared .env at the project root (same file main.py uses)</span>
+<span class="fn">load_dotenv</span>(<span class="fn">Path</span>(__file__).<span class="fn">resolve</span>().parents[<span class="num">2</span>] / <span class="str">".env"</span>)
+
+DATABASE_URL = os.<span class="fn">getenv</span>(<span class="str">"DATABASE_URL"</span>)
+<span class="kw">if not</span> DATABASE_URL:
+    <span class="kw">raise</span> <span class="fn">RuntimeError</span>(
+        <span class="str">"DATABASE_URL is not set. Add it to .env file at the project root"</span>
+    )
+
+<span class="cm"># Engine manages connections to Postgres.</span>
+<span class="acc">engine</span> = <span class="fn">create_engine</span>(DATABASE_URL, pool_pre_ping=<span class="kw">True</span>)</pre>
+        </div>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Decision</th><th>Why it matters</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">One shared engine</td><td class="">The engine keeps a pool of open connections, so requests reuse them instead of reconnecting each time</td></tr>
+            <tr><td class="td-label">Address read from <code>DATABASE_URL</code></td><td class="">No password is stored in the code, and each developer can point to their own database</td></tr>
+            <tr><td class="td-label">Stop at startup if the setting is missing</td><td class="">The error names the missing setting right away, instead of a confusing failure on the first query</td></tr>
+            <tr><td class="td-label"><code>pool_pre_ping=True</code></td><td class="">Tests a pooled connection before using it, so one that dropped is replaced rather than causing a failed request</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="phase-title" style="margin-top:1.75rem;">Checking that it works</h3>
+      <p class="article-p">
+        I tested it against PostgreSQL 16 running in Docker, and wrote the check into the file so teammates could confirm their own setup with one command:
+      </p>
+      <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="cm"># Run from the project root</span>
+python -c <span class="str">"from sqlalchemy import text; \
+  from backend.db.session import engine; \
+  print(engine.connect().execute(text('SELECT version()')).scalar())"</span>
+
+<span class="cm"># Success looks like: PostgreSQL 16...</span></pre>
+        </div>
+      <h3 class="phase-title" style="margin-top:1.75rem;">What the team built on it</h3>
+      <p class="article-p">
+        A teammate wrote the query layer on top of this engine, designed the tables, and added row-level security, which makes PostgreSQL itself decide which rows each user can see.
+      </p>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Table</th><th>What it holds</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">profiles</td><td class="">Name, email and role (patient or provider)</td></tr>
+            <tr><td class="td-label">patients</td><td class="">Links a login to a provider and to a record on the FHIR server</td></tr>
+            <tr><td class="td-label">appointments</td><td class="">Visit date, time, type and status</td></tr>
+            <tr><td class="td-label">messages</td><td class="">Conversation between a patient and their provider</td></tr>
+            <tr><td class="td-label">notes</td><td class="">Personal notes, also readable by the patient's provider</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        My first plan was for production to use this same engine with a different address. The team instead had the deployed app call Supabase's web API with each user's own login token, so a teammate made the engine optional. My connection layer still runs local development and the database tests.
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">04</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Tech Stack</h2>
+      <ul class="article-ul skills-list">
+        <li><strong>PostgreSQL + SQLAlchemy</strong>: the application database and the connection layer I wrote for it. Postgres runs in Docker for local development and on Supabase in production.</li>
+        <li><strong>FHIR R4 (HAPI test server)</strong>: the source of clinical data. I selected the server and documented the synthetic oncology patients we tested against.</li>
+        <li><strong>FastAPI + httpx</strong>: the Python backend that sits between the portals and the FHIR server, so the browser never calls FHIR directly.</li>
+        <li><strong>React + TypeScript</strong>: the two portals, including the Medical History page I built.</li>
+        <li><strong>Docker, GitHub Actions, Terraform, Cloud Run and Vercel</strong>: the team's pipeline. Changes merged to main are tested, then the backend deploys to Cloud Run and the frontend to Vercel.</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">05</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Deep Dive</h2>
+      <p class="article-p">
+        Most of the work in a FHIR app is handling what the server actually sends back. A public test server can be slow, unreachable or wiped, and a record can be missing fields. The backend has to turn all of that into something the page can explain to a user.
+      </p>
+      <p class="article-p">
+        Testing also turned up a paging limit. FHIR servers return search results a page at a time, and one public test patient had 1,260 observations while our route returned the first 100. I logged it as a ticket, documented it in the README, and closed it as a known limitation after confirming it did not affect the small demo patients. An app reading full-size charts would need to follow the "next page" links.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">Who Built What</h2>
+      <p class="article-p">
+        Oncosphere was a team effort, and this page covers my share of it. My three teammates led the frontend and demo video; the authentication, infrastructure and deployment; and the backend service and FHIR integration.
+      </p>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>My contribution</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">PostgreSQL connection layer</td><td class="">The shared SQLAlchemy engine behind the backend's local queries and database tests</td></tr>
+            <tr><td class="td-label">FHIR server and test patients</td><td class="">Chose the HAPI R4 server; found and checked synthetic oncology patients for testing</td></tr>
+            <tr><td class="td-label">Medications and observations routes</td><td class="">Return a patient's prescriptions and lab or vital-sign results, with an optional category filter</td></tr>
+            <tr><td class="td-label">Patient demographics route</td><td class="">Returns one patient, or a clear "not found"</td></tr>
+            <tr><td class="td-label">Shared FHIR error handling</td><td class="">One helper used by every FHIR route</td></tr>
+            <tr><td class="td-label">Medical History page</td><td class="">Visit timeline with after-visit summaries</td></tr>
+            <tr><td class="td-label">Deployment data check</td><td class="">Confirmed the synthetic patients and their records loaded correctly on the live backend</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">Architecture Overview</h2>
+      <div class="arch-diagram">
+        <span class="arch-node">Patient portal / Provider portal (React on Vercel)</span><br/>
+        &nbsp;&nbsp;&nbsp;<span class="arch-arrow">↓ Signed-in request with a login token</span><br/>
+        <span class="arch-node">FastAPI backend (Cloud Run)</span><br/>
+        &nbsp;&nbsp;&nbsp;<span class="arch-arrow">↓ Checks that this patient belongs to this user</span><br/>
+        &nbsp;&nbsp;&nbsp;<span class="arch-arrow">├─→</span> <span class="arch-node">HAPI FHIR R4 server</span>: diagnosis, visits, medications, care plans, labs<br/>
+        &nbsp;&nbsp;&nbsp;<span class="arch-arrow">└─→</span> <span class="arch-node">PostgreSQL (Supabase)</span>: logins, appointments, messages, notes
+      </div>
+      <p class="article-p">
+        The two halves are joined by one column. Each patient row in PostgreSQL stores the ID that the FHIR server gave that patient, and the backend uses it to load the chart.
+      </p>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">How I Built the FHIR Features</h2>
+      <div class="phase-block">
+        <p class="phase-label">Step 1</p>
+        <h3 class="phase-title">Add the FHIR Routes</h3>
+        <p class="article-p">
+        With the database connected, I added routes for medications (<code>MedicationRequest</code>), observations (<code>Observation</code>) and patient demographics (<code>Patient</code>). The observations route takes an optional category, so a page can ask for laboratory results without vital signs.
+      </p>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Step 2</p>
+        <h3 class="phase-title">Make Failures Predictable</h3>
+        <p class="article-p">
+        Each route originally handled FHIR errors on its own, and a timeout could surface as a generic server error. I moved the request into one helper: a missing record returns 404, and any other FHIR failure returns 502. I tested it by pointing the backend at a dead address and confirming a clean 502 instead of a 500.
+      </p>
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="code-dot code-dot-r"></span>
+            <span class="code-dot code-dot-y"></span>
+            <span class="code-dot code-dot-g"></span>
+          </div>
+          <pre class="code-block"><span class="kw">async def</span> <span class="fn">fhir_get</span>(path: str, params: dict | None = <span class="kw">None</span>) -> dict:
+    <span class="cm">"""GET a FHIR endpoint. 404 if not found, 502 for any other failure."""</span>
+    <span class="kw">try</span>:
+        <span class="kw">async with</span> httpx.<span class="fn">AsyncClient</span>(timeout=<span class="num">15</span>) <span class="kw">as</span> client:
+            res = <span class="kw">await</span> client.<span class="fn">get</span>(<span class="str">f"{FHIR_BASE_URL}/{path}"</span>, params=params)
+            res.<span class="fn">raise_for_status</span>()
+    <span class="kw">except</span> httpx.HTTPStatusError <span class="kw">as</span> error:
+        <span class="kw">if</span> error.response.status_code == <span class="num">404</span>:
+            <span class="kw">raise</span> <span class="fn">HTTPException</span>(<span class="num">404</span>, <span class="str">"Not found on FHIR server"</span>) <span class="kw">from</span> error
+        <span class="kw">raise</span> <span class="fn">HTTPException</span>(<span class="num">502</span>, <span class="str">"Cannot connect to FHIR server"</span>) <span class="kw">from</span> error
+    <span class="cm"># ...timeouts, dropped connections and invalid JSON also become a 502</span></pre>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <p class="phase-label">Step 3</p>
+        <h3 class="phase-title">Build the Medical History Page</h3>
+        <p class="article-p">
+        The page turns a patient's <code>Encounter</code> resources into a timeline, newest first. Selecting a visit opens an after-visit summary with the type of care, status, dates and reason. Loading, error and empty states each get their own message, because "no visits found" and "the server is down" mean very different things to a patient.
+      </p>
+      <figure style="margin:1.75rem 0 1.25rem;">
+        <img src="oncosphere-medical-history.jpg" alt="Medical History page showing an after-visit summary above a visit timeline" loading="lazy" decoding="async" style="width:100%;display:block;border-radius:10px;border:1px solid rgba(100,255,218,0.14);" />
+        <figcaption style="font-size:0.82rem;color:var(--text-muted);margin-top:0.6rem;line-height:1.6;">Medical History, the page I built, with an after-visit summary open.</figcaption>
+      </figure>
+      <p class="article-p">
+        While I was working on it, a teammate merged a FHIR service layer that overlapped with mine. I resolved the merge conflict by dropping my copy and switching the page to the shared one.
+      </p>
+      </div>
+
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">What You'll Learn from This</h2>
+      <ul class="article-ul">
+        <li>How to give a backend one safe, shared connection to PostgreSQL</li>
+        <li>How a FHIR R4 server and an application database can split the work: clinical data in one, app data in the other</li>
+        <li>How to put a FastAPI backend between a web app and a FHIR server</li>
+        <li>Why "not found" and "server unavailable" should be different errors</li>
+        <li>Why paging matters as soon as a patient has a long history</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">Key Takeaways</h2>
+      <ul class="article-ul">
+        <li><strong>Small foundations matter.</strong> Everyone's local setup depended on the database connection, so clear errors and a one-line check were worth the effort.</li>
+        <li><strong>Standards do a lot of the design for you.</strong> Because the data was FHIR, the team could build routes and pages in parallel against the same known resource shapes.</li>
+        <li><strong>Handle errors in one place.</strong> A single helper gave every FHIR route the same behavior and made the failure cases easy to test.</li>
+        <li><strong>Test with data bigger than your demo.</strong> The small demo patients looked perfect. The patient with 1,260 observations showed where the design stopped.</li>
+        <li><strong>Reuse beats ownership on a team.</strong> Replacing my own code with a shared version left one FHIR client to maintain instead of two.</li>
+      </ul>
+    </div>
+
+    <hr class="article-divider" />
+
+    <!-- GROWTH CALLOUT -->
+    <div class="article-section reveal">
+      <div class="growth-block">
+        <p class="growth-block-label">What I Learned &amp; Why It Matters to Employers</p>
+        <p>
+          On this project I worked across the database, the API and the user interface, coordinating through tickets and pull requests with three teammates. FHIR interoperability, clear failure handling and careful use of synthetic data carry over directly to healthcare data engineering, which is the field I work in now.
+        </p>
+      </div>
+    </div>
+
+    <div class="article-section reveal">
+      <h2 class="article-h2">Conclusion &amp; Reflections</h2>
+      <p class="article-p">
+        Oncosphere shows a cancer record to a patient and a provider from the same standards-based source. It is an academic prototype: edits made in the portals are not written back to the FHIR server, and it has only been used with synthetic patients.
+      </p>
+      <figure style="margin:1.75rem 0 1.25rem;">
+        <img src="oncosphere-care-journey.jpg" alt="Care journey page with a hemoglobin trend chart" loading="lazy" decoding="async" style="width:100%;display:block;border-radius:10px;border:1px solid rgba(100,255,218,0.14);" />
+        <figcaption style="font-size:0.82rem;color:var(--text-muted);margin-top:0.6rem;line-height:1.6;">The Care Journey page plots lab results over time. A teammate built this chart.</figcaption>
+      </figure>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>Feature</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">Patient and provider portals</td><td class="badge-pass">COMPLETED ✓</td></tr>
+            <tr><td class="td-label">Clinical data loaded from a FHIR R4 server</td><td class="badge-pass">COMPLETED ✓</td></tr>
+            <tr><td class="td-label">Medical history with after-visit summaries</td><td class="badge-pass">COMPLETED ✓</td></tr>
+            <tr><td class="td-label">Lab results trend chart</td><td class="badge-pass">COMPLETED ✓</td></tr>
+            <tr><td class="td-label">Access limited to a user's own patients</td><td class="badge-pass">COMPLETED ✓</td></tr>
+            <tr><td class="td-label">Deployment on Vercel and Cloud Run</td><td class="badge-pass">COMPLETED ✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CALL TO ACTION -->
+    <div class="article-cta">
+      <h3>Want to See It Live?</h3>
+      <p>The portals need a test login. Message me on LinkedIn and I can walk you through the app.</p>
+      <div class="cta-buttons">
+        <a href="https://oncosphere.vercel.app/"
+           class="btn btn-outline" target="_blank" rel="noopener noreferrer">
+          Open Oncosphere →
+        </a>
+        <a href="https://linkedin.com/in/viet-in-tech/"
+           class="btn btn-outline" target="_blank" rel="noopener noreferrer">
+          Connect on LinkedIn
+        </a>
+        <a href="index.html#projects" class="btn btn-outline">← Back to Projects</a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="container">
+      <p>Designed &amp; built by <span class="accent">Viet Nguyen</span></p>
+      <p class="footer-sub">Built with HTML, CSS &amp; JavaScript · 2026</p>
+      <p class="footer-hint">↑↑↓↓←→←→BA</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
