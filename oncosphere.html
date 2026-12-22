@@ -432,7 +432,7 @@
     <div class="article-hero-inner">
       <p class="article-hero-label">Georgia Tech CS 6440 · Health Informatics Practicum</p>
       <h1 class="article-hero-title">Connecting Cancer Care Records with PostgreSQL, FHIR &amp; FastAPI</h1>
-      <p class="article-hero-meta">By Viet Nguyen &nbsp;·&nbsp; Team project, Fall 2026 &nbsp;·&nbsp; 8 min read</p>
+      <p class="article-hero-meta">By Viet Nguyen &nbsp;·&nbsp; Team project, Fall 2026 &nbsp;·&nbsp; 9 min read</p>
     </div>
   </div>
 
@@ -446,6 +446,7 @@
       <ul class="article-tldr-list">
         <li>Oncosphere is a cancer care dashboard that gives patients and providers a shared view of one record, built by a four-person team and live at <a href="https://oncosphere.vercel.app/" target="_blank" rel="noopener noreferrer">oncosphere.vercel.app</a></li>
         <li>My database work: the shared PostgreSQL connection layer (SQLAlchemy) that the backend's local queries run through</li>
+        <li>Team coordination: helped get the first sprint moving, recommended our fourth teammate, and merged six teammates' pull requests</li>
         <li>I also built FHIR routes for patients, medications and observations, shared FHIR error handling, and the Medical History page</li>
         <li>PostgreSQL, SQLAlchemy, Supabase, FHIR R4, FastAPI, React, TypeScript, Docker, Google Cloud Run, Vercel</li>
       </ul>
@@ -578,6 +579,33 @@ python -c <span class="str">"from sqlalchemy import text; \
 
     <div class="article-section reveal">
       <div class="section-marker"><span class="section-num">04</span><div class="section-divider"></div></div>
+      <h2 class="article-h2">Team Coordination</h2>
+      <p class="article-p">
+        Four people building one app remotely need more than code. Alongside my own features, I put steady effort into keeping the team organized and the work moving.
+      </p>
+      <div class="result-table-wrap">
+        <table class="result-table">
+          <thead>
+            <tr><th>What I did</th><th>How it helped</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-label">Got the first sprint moving</td><td class="">In the first week I raised the group sign-up and the first deadline, and asked the team to set a time to work on it together</td></tr>
+            <tr><td class="td-label">Recommended our fourth teammate</td><td class="">I proposed adding an engineer who went on to lead authentication, infrastructure and deployment</td></tr>
+            <tr><td class="td-label">Asked who the app was for</td><td class="">When a teammate suggested the cancer care idea, I asked whether providers should enter information as well as patients. The team settled on separate logins for each</td></tr>
+            <tr><td class="td-label">Merged teammates' work</td><td class="">I merged six of my teammates' pull requests, including the first three on the project: the FHIR connection, the first dashboard and the project structure</td></tr>
+            <tr><td class="td-label">Handed off before traveling</td><td class="">Ahead of a 10-day trip I wrote up what was finished, what was waiting on review and what was blocked, so nobody had to wait for me</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        This part drew on 17 years of teaching: make the next step clear, make progress visible, and never leave the group guessing where things stand.
+      </div>
+    </div>
+
+    <hr class="article-divider" />
+
+    <div class="article-section reveal">
+      <div class="section-marker"><span class="section-num">05</span><div class="section-divider"></div></div>
       <h2 class="article-h2">Tech Stack</h2>
       <ul class="article-ul skills-list">
         <li><strong>PostgreSQL + SQLAlchemy</strong>: the application database and the connection layer I wrote for it. Postgres runs in Docker for local development and on Supabase in production.</li>
@@ -591,7 +619,7 @@ python -c <span class="str">"from sqlalchemy import text; \
     <hr class="article-divider" />
 
     <div class="article-section reveal">
-      <div class="section-marker"><span class="section-num">05</span><div class="section-divider"></div></div>
+      <div class="section-marker"><span class="section-num">06</span><div class="section-divider"></div></div>
       <h2 class="article-h2">Deep Dive</h2>
       <p class="article-p">
         Most of the work in a FHIR app is handling what the server actually sends back. A public test server can be slow, unreachable or wiped, and a record can be missing fields. The backend has to turn all of that into something the page can explain to a user.
@@ -614,6 +642,7 @@ python -c <span class="str">"from sqlalchemy import text; \
             <tr><th>My contribution</th><th>What it does</th></tr>
           </thead>
           <tbody>
+            <tr><td class="td-label">Team coordination</td><td class="">Early planning, recruiting a teammate, merging pull requests and written handoffs</td></tr>
             <tr><td class="td-label">PostgreSQL connection layer</td><td class="">The shared SQLAlchemy engine behind the backend's local queries and database tests</td></tr>
             <tr><td class="td-label">FHIR server and test patients</td><td class="">Chose the HAPI R4 server; found and checked synthetic oncology patients for testing</td></tr>
             <tr><td class="td-label">Medications and observations routes</td><td class="">Return a patient's prescriptions and lab or vital-sign results, with an optional category filter</td></tr>
@@ -716,6 +745,7 @@ python -c <span class="str">"from sqlalchemy import text; \
     <div class="article-section reveal">
       <h2 class="article-h2">Key Takeaways</h2>
       <ul class="article-ul">
+        <li><strong>Coordination is engineering work.</strong> Clear handoffs and prompt merges help keep teammates from blocking each other.</li>
         <li><strong>Small foundations matter.</strong> Everyone's local setup depended on the database connection, so clear errors and a one-line check were worth the effort.</li>
         <li><strong>Standards do a lot of the design for you.</strong> Because the data was FHIR, the team could build routes and pages in parallel against the same known resource shapes.</li>
         <li><strong>Handle errors in one place.</strong> A single helper gave every FHIR route the same behavior and made the failure cases easy to test.</li>
@@ -731,7 +761,7 @@ python -c <span class="str">"from sqlalchemy import text; \
       <div class="growth-block">
         <p class="growth-block-label">What I Learned &amp; Why It Matters to Employers</p>
         <p>
-          On this project I worked across the database, the API and the user interface, coordinating through tickets and pull requests with three teammates. FHIR interoperability, clear failure handling and careful use of synthetic data carry over directly to healthcare data engineering, which is the field I work in now.
+          On this project I worked across the database, the API and the user interface while helping coordinate a four-person team through tickets, pull requests and written handoffs. FHIR interoperability, clear failure handling and careful use of synthetic data carry over directly to healthcare data engineering, which is the field I work in now.
         </p>
       </div>
     </div>
